@@ -41,3 +41,10 @@ test("all static pages link within the Pages project path", () => {
     }
   }
 });
+
+test("the playground loads content-versioned scripts and styles", () => {
+  const html = readFileSync("dist/index.html", "utf8");
+  for (const asset of ["browser.js", "site.css", "ux/dashboard.css"]) {
+    assert.ok(html.includes(asset + "?v="));
+  }
+});

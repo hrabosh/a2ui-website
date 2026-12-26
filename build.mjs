@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import { marked } from "marked";
 import { renderToString } from "react-dom/server";
@@ -39,6 +40,16 @@ await build({
   entryPoints: ["app/browser.tsx"],
   outdir: "dist",
 });
+function versioned(file) {
+  const hash = createHash("sha256")
+    .update(readFileSync("dist/" + file))
+    .digest("hex");
+  return file + "?v=" + hash.slice(0, 12);
+}
+const script = `<script type="module" src="${versioned("browser.js")}"></script>`;
+const styles = ["site.css", "ux/dashboard.css"]
+  .map((file) => `<link rel="stylesheet" href="${versioned(file)}">`)
+  .join("");
 const Page = (await import("./.build/page.mjs")).default;
 function guide(route) {
   const repo = route === "quickstart" ? "a2ui-ux" : "a2ui-bundle";
@@ -90,6 +101,6 @@ for (const [route, title] of Object.entries(pages)) {
     html = html.replace('<main id="guide"></main>', () => guide(route));
   writeFileSync(
     "dist/" + file + ".html",
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · A2UI Bundle</title><meta name="description" content="${title} — Build interactive dashboards with A2UI, PHP and Symfony."><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="ux/dashboard.css"></head><body data-route="${route}"><div id="app">${html}</div>${interactive ? '<script type="module" src="browser.js"></script>' : ""}</body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · A2UI Bundle</title><meta name="description" content="${title} — Build interactive dashboards with A2UI, PHP and Symfony."><link rel="icon" href="favicon.svg">${styles}</head><body data-route="${route}"><div id="app">${html}</div>${interactive ? script : ""}</body></html>`,
   );
 }
