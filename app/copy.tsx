@@ -9,6 +9,9 @@ export default function Copy({ value }: { value: string }) {
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
+          if (value.startsWith("composer require ")) {
+            document.dispatchEvent(new Event("a2ui:copy_install_command"));
+          }
           change("Copied");
         } catch {
           change("Select the text to copy");

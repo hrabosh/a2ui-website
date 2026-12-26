@@ -1177,3 +1177,22 @@ footer .shell > div {
     padding: 10px;
   }
 }
+
+.analytics-choice, .analytics-settings {
+    position: fixed;
+    z-index: 999;
+    bottom: 12px;
+    right: 12px;
+    border: 1px solid #d5dbe6;
+    border-radius: 12px;
+    color: #233045;
+    background: white;
+    font: 14px/1.5 system-ui, sans-serif;
+    box-shadow: 0 4px 24px #1723381a;
+}
+.analytics-settings { font-size: 11px; padding: 4px 8px; cursor: pointer; }
+.analytics-choice { box-sizing: border-box; width: min(390px, 100% - 24px); padding: 16px; }
+.analytics-choice p { margin: 0 0 12px; }
+.analytics-choice a { color: #264fa0; text-decoration: underline; }
+.analytics-choice button { background: #20345a; color: white; border: 0; border-radius: 7px; padding: 9px 18px; margin-right: 8px; cursor: pointer; font: inherit; }
+.analytics-settings[hidden], .analytics-choice[hidden] { display: none; }

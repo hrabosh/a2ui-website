@@ -100,6 +100,6 @@ for (const [route, title] of Object.entries(pages)) {
     html = html.replace('<main id="guide"></main>', () => guide(route));
   writeFileSync(
     "dist/" + file + ".html",
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · A2UI Bundle</title><meta name="description" content="${title} — Build interactive dashboards with A2UI, PHP and Symfony."><link rel="icon" href="favicon.svg">${styles}</head><body data-route="${route}"><div id="app">${html}</div>${interactive ? script : ""}</body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · A2UI Bundle</title><meta name="description" content="${title} — Build interactive dashboards with A2UI, PHP and Symfony."><link rel="icon" href="favicon.svg">${styles}</head><body data-route="${route}"><div id="app">${html}</div>${interactive ? script : ""}<script defer data-measurement="G-0BVCHZZ9XQ" src="${versioned("analytics.js")}"></script></body></html>`,
   );
 }

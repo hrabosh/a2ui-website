@@ -31,3 +31,20 @@ Open http://127.0.0.1:8080/. Build again after editing. React renders the initia
 ## Production
 
 Run `docker compose up -d --wait --build` on the VPS. The production reverse proxy serves [the website](https://a2ui.hrabovskyjan.cz/) from 127.0.0.1:8092. [Symfony Studio](https://a2ui-demo.hrabovskyjan.cz/) runs independently. No API credentials belong here.
+
+## Optional analytics
+
+The two production sites share one GA4 stream and a six-month consent preference.
+The Google tag only loads after **Allow**. **Cookie settings → Decline** revokes
+consent and clears the prefixed GA cookies. Local builds do not load Google.
+Keep enhanced measurement disabled in the stream. Never attach prompts,
+generated content, view names, user IDs, form fields or error messages to events.
+Page URLs retain only campaign source, medium and campaign name (use public
+slugs only). The referrer is reduced to its origin. Keep the two scripts
+(`public/analytics.js` and Studio's `public/studio.analytics.js`) in sync.
+
+After deploying both containers, check Network in a fresh browser before and
+after opting in, then verify both hostnames in GA4 Realtime. Automated tests
+intercept the Google script without sending traffic to Analytics.
+
+Website events are `open_studio`, `github_click` and `copy_install_command` (after successful clipboard access).
