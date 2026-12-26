@@ -16,10 +16,14 @@ const pages = {
   cookbook: "Cookbook",
   roadmap: "Roadmap",
 };
+const studio = process.env.PUBLIC_STUDIO === "1";
 const options = {
   bundle: true,
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env.PUBLIC_STUDIO": JSON.stringify(studio ? "1" : "0"),
+    "process.env.NODE_ENV": '"production"',
+  },
 };
 rmSync("dist", { recursive: true, force: true });
 cpSync("public", "dist", { recursive: true });
@@ -53,7 +57,10 @@ const styles = ["site.css", "ux/dashboard.css"]
 const Page = (await import("./.build/page.mjs")).default;
 function guide(route) {
   const repo = route === "quickstart" ? "a2ui-ux" : "a2ui-bundle";
-  const md = readFileSync("docs/" + route + ".md", "utf8")
+  const md = readFileSync(
+    "docs/" + (studio && route === "cookbook" ? "studio" : route) + ".md",
+    "utf8",
+  )
     .replaceAll(
       "https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/",
       "./",

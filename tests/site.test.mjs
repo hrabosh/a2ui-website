@@ -48,3 +48,17 @@ test("the playground loads content-versioned scripts and styles", () => {
     assert.ok(html.includes(asset + "?v="));
   }
 });
+
+test("the selected deployment links to the correct demo", () => {
+  const html = readFileSync("dist/index.html", "utf8");
+  if (process.env.PUBLIC_STUDIO === "1") {
+    assert.match(html, /href="https:\/\/a2ui-demo\.hrabovskyjan\.cz\/"/);
+    assert.match(html, /Launch interactive demo/);
+    assert.match(html, /View source on GitHub/);
+    assert.doesNotMatch(html, /Describe your dashboard/);
+    assert.match(readFileSync("dist/cookbook.html", "utf8"), /Switch to Sam/);
+  } else {
+    assert.match(html, /Try the playground/);
+    assert.doesNotMatch(html, /a2ui-demo\.hrabovskyjan\.cz/);
+  }
+});

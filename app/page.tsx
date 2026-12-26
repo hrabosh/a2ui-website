@@ -12,6 +12,9 @@ import Preview from "./preview";
 import Playground from "./playground";
 import Copy from "./copy";
 
+const studio = process.env.PUBLIC_STUDIO === "1";
+const studioUrl = "https://a2ui-demo.hrabovskyjan.cz/";
+const demoSource = "https://github.com/hrabosh/a2ui-demo";
 const core = "https://github.com/hrabosh/a2ui-bundle",
   ux = "https://github.com/hrabosh/a2ui-ux";
 const command = "composer require hrabosh/a2ui-ux:^0.1";
@@ -25,7 +28,9 @@ export default function Page({ route }: { route: string }) {
             A2UI <span>Bundle</span>
           </a>
           <div className="links">
-            <a href="./#playground">Playground</a>
+            <a href={studio ? studioUrl : "./#playground"}>
+              {studio ? "Demo" : "Playground"}
+            </a>
             <a href="components.html">Components</a>
             <a href="quickstart.html">Docs</a>
             <a href="cookbook.html">Cookbook</a>
@@ -54,13 +59,19 @@ export default function Page({ route }: { route: string }) {
                   code decides what users can see. AI chooses how to show it.
                 </p>
                 <div className="ctas">
-                  <a className="solid" href="#playground">
+                  <a
+                    className="solid"
+                    href={studio ? studioUrl : "#playground"}
+                  >
                     <Play size={16} fill="currentColor" />
-                    Try the playground
+                    {studio ? "Launch interactive demo" : "Try the playground"}
                   </a>
-                  <a className="outline" href="#quickstart">
+                  <a
+                    className="outline"
+                    href={studio ? demoSource : "#quickstart"}
+                  >
                     <BookOpen size={18} />
-                    Get started
+                    {studio ? "View source on GitHub" : "Get started"}
                   </a>
                 </div>
               </div>
@@ -88,18 +99,46 @@ export default function Page({ route }: { route: string }) {
             </div>
           </div>
           <section className="shell zone" id="playground">
-            <div className="kicker">Interactive playground</div>
-            <h2>What would you like to explore?</h2>
-            <p className="lede">
-              Choose a dataset and generate a dashboard. Ask for changes, click
-              a chart to filter the table or save a layout to this device.
-            </p>
-            <Playground />
+            {studio ? (
+              <>
+                <div className="kicker">A2UI Studio</div>
+                <h2>Explore a live Symfony application.</h2>
+                <p className="lede">
+                  Compare equipment costs, filter a chart and ask for a
+                  different view. Save it, switch roles and see how permissions
+                  change the data. Your workspace lasts up to 24 hours. No
+                  signup required.
+                </p>
+                <div className="ctas">
+                  <a className="solid" href={studioUrl}>
+                    <Play size={16} />
+                    Launch interactive demo
+                  </a>
+                  <a className="outline" href="cookbook.html">
+                    Try a walkthrough
+                  </a>
+                </div>
+              </>
+            ) : (
+              <>
+                {" "}
+                <div className="kicker">Interactive playground</div>
+                <h2>What would you like to explore?</h2>
+                <p className="lede">
+                  Choose a dataset and generate a dashboard. Ask for changes,
+                  click a chart to filter the table or save a layout to this
+                  device.
+                </p>
+                <Playground />
+              </>
+            )}
           </section>
           <section className="showcase" id="video">
             <div className="shell split">
               <div>
-                <div className="kicker">Live playground</div>
+                <div className="kicker">
+                  {studio ? "Browser playground recording" : "Live playground"}
+                </div>
                 <h2>From a question to a dashboard.</h2>
                 <p>
                   Watch the playground turn a request into an interactive view

@@ -18,10 +18,19 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Check the VPS edition
+        run: |
+          docker compose up --wait --build -d
+          curl -fsS http://127.0.0.1:8092/ -o /tmp/studio-site.html
+          grep -q 'Launch interactive demo' /tmp/studio-site.html
+          docker compose down
       - run: npm run build
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+      - name: Link Pages to Studio after the operator enables it
+        if: github.ref == 'refs/heads/main' && vars.PUBLIC_STUDIO == '1'
+        run: PUBLIC_STUDIO=1 npm run build && PUBLIC_STUDIO=1 npm test
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

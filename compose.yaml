@@ -1,0 +1,16 @@
+name: a2ui-site
+services:
+  site:
+    build: .
+    ports: ["127.0.0.1:8092:8080"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ | grep -q 'Launch interactive demo'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5

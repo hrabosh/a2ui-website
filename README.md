@@ -26,3 +26,9 @@ Open http://127.0.0.1:8080/. Build again after editing. React renders the initia
 - For static Twig examples, check out a2ui-ux as a sibling, install its dependencies with Composer on PHP 8.5 and run `php snapshots.php` here. Review lib/snapshots.json alongside app/catalog.tsx. Only trusted, generated HTML belongs in this fixture.
 - Schema widgets document a server contract. The other widgets use the browser runtime or generated Twig previews.
 - Pull requests run link, layout and Chromium checks. A successful push to main publishes only dist through GitHub Pages with the GitHub Actions source. The workflow can also be started manually.
+
+## Public Studio cutover
+
+Deploy the demo first using [its guide](https://github.com/hrabosh/a2ui-demo/blob/main/deploy/PUBLIC.md). Run `docker compose up -d --wait --build` here for the Studio edition on 127.0.0.1:8092. Proxy a2ui.hrabovskyjan.cz to that loopback port using the existing TLS proxy. Only serve the built dist directory. Never pass an API key to this repository. For a manual build use `PUBLIC_STUDIO=1 npm run build && PUBLIC_STUDIO=1 npm test`.
+
+The default GitHub Pages build retains the original playground. After verifying both HTTPS sites, set the repository Actions variable PUBLIC_STUDIO to 1 and run the Website workflow on main to send existing Pages links to Studio. The #playground anchor remains usable. To roll back, remove that variable and rerun. Avoid enabling two paid AI backends at the same time.
