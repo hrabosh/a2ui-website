@@ -8,7 +8,7 @@
 
 ## Proposed next steps
 
-We want feedback on installation in existing projects, custom schemas and keyboard navigation. The playground supports follow-up requests and saved layouts across five sample datasets.
+We want feedback on installation in existing projects, custom schemas and keyboard navigation. [Symfony Studio](https://a2ui-demo.hrabovskyjan.cz/) supports follow-up requests and saved layouts across five sample datasets.
 
 ## Contribute
 

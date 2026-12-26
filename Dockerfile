@@ -3,7 +3,7 @@ WORKDIR /site
 COPY package.json package-lock.json ./
 RUN npm ci --no-fund --no-audit
 COPY . .
-RUN PUBLIC_STUDIO=1 npm run build && PUBLIC_STUDIO=1 npm test
+RUN npm run build && npm test
 
 FROM nginx:alpine
 COPY --from=build /site/dist/ /usr/share/nginx/html/

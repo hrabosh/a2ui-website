@@ -16,12 +16,11 @@ const pages = {
   cookbook: "Cookbook",
   roadmap: "Roadmap",
 };
-const studio = process.env.PUBLIC_STUDIO === "1";
+
 const options = {
   bundle: true,
   jsx: "automatic",
   define: {
-    "process.env.PUBLIC_STUDIO": JSON.stringify(studio ? "1" : "0"),
     "process.env.NODE_ENV": '"production"',
   },
 };
@@ -57,14 +56,7 @@ const styles = ["site.css", "ux/dashboard.css"]
 const Page = (await import("./.build/page.mjs")).default;
 function guide(route) {
   const repo = route === "quickstart" ? "a2ui-ux" : "a2ui-bundle";
-  const md = readFileSync(
-    "docs/" + (studio && route === "cookbook" ? "studio" : route) + ".md",
-    "utf8",
-  )
-    .replaceAll(
-      "https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/",
-      "./",
-    )
+  const md = readFileSync("docs/" + route + ".md", "utf8")
     .replaceAll("https://github.com/hrabosh/a2ui-bundle/blob/main/docs/", "")
     .replaceAll("](../", "](https://github.com/hrabosh/" + repo + "/blob/main/")
     .replaceAll("](media/store.png)", "](store.png)")

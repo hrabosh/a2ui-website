@@ -27,14 +27,12 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npx playwright install --with-deps chromium
+      - run: node redirects.mjs
       - run: npx playwright test
-      - name: Link Pages to Studio after the operator enables it
-        if: github.ref == 'refs/heads/main' && vars.PUBLIC_STUDIO == '1'
-        run: PUBLIC_STUDIO=1 npm run build && PUBLIC_STUDIO=1 npm test
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          path: dist
+          path: dist/legacy
   deploy:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

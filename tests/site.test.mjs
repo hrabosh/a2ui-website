@@ -42,23 +42,25 @@ test("all static pages link within the Pages project path", () => {
   }
 });
 
-test("the playground loads content-versioned scripts and styles", () => {
+test("the website loads content-versioned scripts and styles", () => {
   const html = readFileSync("dist/index.html", "utf8");
   for (const asset of ["browser.js", "site.css", "ux/dashboard.css"]) {
     assert.ok(html.includes(asset + "?v="));
   }
 });
 
-test("the selected deployment links to the correct demo", () => {
+test("Studio is the only generation endpoint", () => {
   const html = readFileSync("dist/index.html", "utf8");
-  if (process.env.PUBLIC_STUDIO === "1") {
-    assert.match(html, /href="https:\/\/a2ui-demo\.hrabovskyjan\.cz\/"/);
-    assert.match(html, /Launch interactive demo/);
-    assert.match(html, /View source on GitHub/);
-    assert.doesNotMatch(html, /Describe your dashboard/);
-    assert.match(readFileSync("dist/cookbook.html", "utf8"), /Switch to Sam/);
-  } else {
-    assert.match(html, /Try the playground/);
-    assert.doesNotMatch(html, /a2ui-demo\.hrabovskyjan\.cz/);
-  }
+  assert.match(html, /href="https:\/\/a2ui-demo\.hrabovskyjan\.cz\/"/);
+  assert.match(html, /Launch interactive demo/);
+  assert.match(html, /View bundle on GitHub/);
+  assert.doesNotMatch(
+    html,
+    /Describe your dashboard|github[.]com\/hrabosh\/a2ui-demo/,
+  );
+  assert.match(readFileSync("dist/cookbook.html", "utf8"), /Switch to Sam/);
+  assert.doesNotMatch(
+    readFileSync("dist/browser.js", "utf8"),
+    /chatgpt[.]site|api\/plan/,
+  );
 });
