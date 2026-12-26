@@ -8,7 +8,7 @@
 
 ## Proposed next steps
 
-We want feedback on installation in existing projects, custom schemas and keyboard navigation. The playground starts in local mode. Select Use OpenAI to request a layout from the hosted service when available.
+We want feedback on installation in existing projects, custom schemas and keyboard navigation. The playground supports follow-up requests and saved layouts across five sample datasets.
 
 ## Contribute
 

@@ -89,26 +89,26 @@ export default function Page({ route }: { route: string }) {
           </div>
           <section className="shell zone" id="playground">
             <div className="kicker">Interactive playground</div>
-            <h2>One dataset, different views.</h2>
+            <h2>What would you like to explore?</h2>
             <p className="lede">
-              Choose a prompt or write your own. Click a chart to filter the
-              table, then inspect the A2UI message.
+              Choose a dataset and generate a dashboard. Ask for changes, click
+              a chart to filter the table or save a layout to this device.
             </p>
             <Playground />
           </section>
           <section className="showcase" id="video">
             <div className="shell split">
               <div>
-                <div className="kicker">Symfony Studio · 19 seconds</div>
-                <h2>From a prompt to an inspection schedule.</h2>
+                <div className="kicker">Live playground</div>
+                <h2>From a question to a dashboard.</h2>
                 <p>
-                  Follow a request through the Symfony renderer. See service
-                  costs by facility, sort equipment by power and inspect the
-                  resulting JSON.
+                  Watch the playground turn a request into an interactive view
+                  of fictional inspections. See how the chart and table work
+                  together.
                 </p>
                 <p className="note">
-                  Recorded with synthetic data and a scripted model response.
-                  Playback speed does not measure API latency.
+                  Recorded with a live model response. Waiting time is
+                  condensed.
                 </p>
                 <a className="plain" href="./walkthrough.mp4" download>
                   Download the video (MP4)
@@ -118,7 +118,7 @@ export default function Page({ route }: { route: string }) {
                 controls
                 playsInline
                 preload="none"
-                poster="./inspections.png"
+                poster="./walkthrough.jpg"
                 aria-label="Silent walkthrough of a generated inspection dashboard"
                 src="./walkthrough.mp4"
               />
@@ -201,7 +201,10 @@ export default function Page({ route }: { route: string }) {
         <div className="shell">
           <p>
             Independent MIT project by{" "}
-            <a href="https://github.com/hrabosh">Jan Hrabovský</a>.<br />
+            <a href="https://hrabovskyjan.cz/?utm_source=a2ui&amp;utm_medium=referral&amp;utm_campaign=playground">
+              Jan Hrabovský
+            </a>
+            .<br />
             Unaffiliated with the A2UI and Symfony teams.
           </p>
           <div>

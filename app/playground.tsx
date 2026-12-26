@@ -6,18 +6,19 @@ import {
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react";
-import { allowed, interpret, layout } from "../lib/plans.mjs";
-import { source } from "../lib/orders.mjs";
+import { allowed, layout } from "../lib/plans.mjs";
+import { datasets } from "../lib/orders.mjs";
 import Copy from "./copy";
 
 const endpoint =
   "https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/api/plan";
 const presets = [
-  "Show revenue by category",
-  "Count orders by city",
-  "Build a board by status",
-  "Brno table only, highest first",
+  "Count by city",
+  "Board by status",
+  "Value by category",
+  "Brno only, highest value first in a table",
 ];
+type Dataset = keyof typeof datasets;
 type Plan = {
   city: string;
   sort: string;
@@ -25,9 +26,30 @@ type Plan = {
   measure: string;
   view: string;
 };
-const start = interpret(presets[0]) as Plan;
+const start: Plan = {
+  group: "category",
+  city: "all",
+  measure: "amount",
+  sort: "newest",
+  view: "chart",
+};
+type Entry = { dataset: Dataset; plan: Plan };
+const label = ({ dataset, plan }: Entry) =>
+  [
+    datasets[dataset].name,
+    plan.view,
+    plan.group,
+    plan.city,
+    plan.measure,
+    plan.sort,
+  ].join(" · ");
 export default function Playground() {
-  const [prompt, write] = useState(presets[0]),
+  const [dataset, choose] = useState<Dataset>("orders");
+  const [history, remember] = useState<Entry[]>([]);
+  const [saved, save] = useState<Entry[]>([]);
+  const [generated, mark] = useState(false);
+  const [busy, lock] = useState(false);
+  const [prompt, write] = useState(""),
     [plan, setPlan] = useState(start),
     [inspect, toggle] = useState(false);
   const [notice, report] = useState("");
@@ -46,7 +68,7 @@ export default function Playground() {
       const column = document.createElement("div");
       column.className = "a2ui-column";
       root.appendChild(column);
-      const widgets = layout(plan) as [
+      const widgets = layout(plan, datasets[dataset].name) as [
         string,
         string,
         Record<string, string>,
@@ -56,7 +78,7 @@ export default function Playground() {
         node.className = "card panel " + component.toLowerCase();
         node.dataset.kind = component;
         node.dataset.options = JSON.stringify({
-          dataset: "orders",
+          dataset,
           ...options,
         });
         const headline = document.createElement("h2");
@@ -71,7 +93,7 @@ export default function Playground() {
           component,
           "@catalogId": "urn:hrabosh:a2ui-ux:1",
           title,
-          dataset: "orders",
+          dataset,
           ...options,
         };
       });
@@ -85,7 +107,7 @@ export default function Playground() {
           {
             version: "1.0",
             createSurface: {
-              surfaceId: "orders",
+              surfaceId: dataset,
               catalogId:
                 "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
               components: [parent, ...components],
@@ -114,7 +136,7 @@ export default function Playground() {
         );
       } else {
         target.replaceChildren(root);
-        await engine.mountData(root, source);
+        await engine.mountData(root, datasets);
       }
     }
     render().catch(() => {
@@ -124,137 +146,187 @@ export default function Playground() {
     return () => {
       cancelled = true;
     };
-  }, [plan, reset]);
-  const apply = (value: Plan) => {
-    toggle(false);
-    setPlan(value);
-    report("");
-  };
-  const [available, setAvailable] = useState(false);
+  }, [plan, reset, dataset]);
+  const storage = "a2ui.demo.views.v1";
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(endpoint, {
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      redirect: "error",
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (r) => {
-        if (r.ok && (await r.json()).available === true) setAvailable(true);
-      })
-      .catch(() => {});
-    return () => controller.abort();
+    try {
+      const entries = JSON.parse(localStorage.getItem(storage) || "[]");
+      if (Array.isArray(entries))
+        save(
+          entries
+            .slice(0, 8)
+            .filter(
+              (e) =>
+                e &&
+                typeof e.dataset === "string" &&
+                Object.hasOwn(datasets, e.dataset) &&
+                allowed(e.plan),
+            ),
+        );
+    } catch {}
   }, []);
-  const [ai, setAi] = useState(false);
-  const [busy, setBusy] = useState(false);
+  function persist(entries: Entry[]) {
+    try {
+      localStorage.setItem(storage, JSON.stringify(entries));
+      save(entries);
+      report("Saved views updated on this device.");
+    } catch {
+      report("Storage is unavailable on this device.");
+    }
+  }
+  function show(entry: Entry, isGenerated = true) {
+    last.current = null;
+    toggle(false);
+    choose(entry.dataset);
+    setPlan(entry.plan);
+    clear((n) => n + 1);
+    mark(isGenerated);
+    write("");
+    report("");
+  }
   async function run() {
     if (busy || !prompt.trim()) return;
-    if (ai) {
-      setBusy(true);
-      report("Asking OpenAI to choose a layout…");
-      try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          credentials: "omit",
-          referrerPolicy: "no-referrer",
-          redirect: "error",
-          headers: { "Content-Type": "application/json", "X-A2UI": "1" },
-          body: JSON.stringify({ prompt }),
-          signal: AbortSignal.timeout(25000),
-        });
-        if (response.ok) {
-          const { plan } = await response.json();
-          if (allowed(plan)) {
-            apply(plan);
-            report("OpenAI selected this layout.");
-            return;
-          }
-        }
+    lock(true);
+    report("Generating your view…");
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        redirect: "error",
+        headers: { "Content-Type": "application/json", "X-A2UI": "1" },
+        body: JSON.stringify({
+          dataset,
+          prompt,
+          previous: generated ? plan : undefined,
+        }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (response.status === 429) {
         report(
-          response.status === 429
-            ? "Demo limit reached. Try local mode."
-            : "AI is unavailable. Try local mode.",
+          "Generation limit reached. You can still explore and reopen views. Daily limits reset at midnight UTC.",
         );
-      } catch {
-        report("Could not reach the demo. Try local mode.");
-      } finally {
-        setBusy(false);
+        return;
       }
-      return;
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (!allowed(result.plan)) throw Error();
+      const entry = { dataset, plan: result.plan };
+      show(entry);
+      remember((items) => [entry, ...items].slice(0, 10));
+      report("View generated. Ask for a change or explore the results.");
+    } catch {
+      report("Generation failed. Your current view is still available.");
+    } finally {
+      lock(false);
     }
-    const value = interpret(prompt);
-    if (value) apply(value as Plan);
-    else
-      report(
-        "Try orders by city, category or status, or choose an example below.",
-      );
   }
+  const current = { dataset, plan };
   return (
     <article className="lab">
       <div className="compose">
+        <div className="studio-tabs">
+          {(Object.keys(datasets) as Dataset[]).map((key) => (
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={key === dataset}
+              key={key}
+              onClick={() => show({ dataset: key, plan: start }, false)}
+            >
+              {datasets[key].name} <small>{datasets[key].rows.length}</small>
+            </button>
+          ))}
+        </div>
         <form
-          onSubmit={(event) => {
-            event.preventDefault();
+          onSubmit={(e) => {
+            e.preventDefault();
             run();
           }}
         >
           <SlidersHorizontal size={19} />
           <input
-            aria-label="Describe your order dashboard"
-            required
+            aria-label="Describe your dashboard"
+            placeholder={
+              generated
+                ? "Refine this view, e.g. only show Brno"
+                : "What would you like to see?"
+            }
             disabled={busy}
-            maxLength={240}
             value={prompt}
-            onChange={(event) => write(event.target.value)}
+            onChange={(e) => write(e.target.value)}
+            required
+            maxLength={240}
           />
           <button className="solid" disabled={busy || !prompt.trim()}>
-            {busy ? "Building…" : ai ? "Ask OpenAI" : "Build view"}
+            {busy ? "Working…" : generated ? "Update view" : "Generate"}
           </button>
         </form>
         <div className="presets">
-          {presets.map((p, i) => (
+          {presets.map((p) => (
             <button
               type="button"
               disabled={busy}
               key={p}
-              onClick={() => {
-                write(p);
-                setAi(false);
-                apply(interpret(p) as Plan);
-              }}
+              onClick={() => write(p)}
             >
-              {
-                [
-                  "Revenue by category",
-                  "Orders by city",
-                  "Status board",
-                  "Brno orders",
-                ][i]
-              }
+              {p}
             </button>
           ))}
         </div>
         <div className="mode">
-          {available && (
-            <label>
-              <input
-                type="checkbox"
-                checked={ai}
-                disabled={busy}
-                onChange={(event) => {
-                  setAi(event.target.checked);
-                  report("");
-                }}
-              />{" "}
-              Use OpenAI
-            </label>
-          )}
-          {ai
-            ? "Ask OpenAI sends your prompt to our server and OpenAI. Use fictional data only. Limits per UTC day are 3 per IP and 20 overall. Presets return to local mode."
-            : "Local mode · Keywords select a layout for 243 fictional orders. No model calls."}
+          15 AI requests per IP per UTC day. Prompts go to an external AI
+          service. Use fictional data only.
         </div>
         <div role="status">{notice}</div>
+        <div className="library">
+          <button
+            type="button"
+            disabled={
+              busy ||
+              saved.some((e) => label(e) === label(current)) ||
+              saved.length >= 8
+            }
+            onClick={() => persist([current, ...saved])}
+          >
+            Save layout
+          </button>
+          {history.length > 0 && (
+            <select
+              disabled={busy}
+              aria-label="History"
+              value=""
+              onChange={(e) => show(history[Number(e.target.value)])}
+            >
+              <option disabled value="">
+                History ({history.length})
+              </option>
+              {history.map((e, i) => (
+                <option value={i} key={i}>
+                  {label(e)}
+                </option>
+              ))}
+            </select>
+          )}
+          {saved.length > 0 && (
+            <details>
+              <summary>Saved ({saved.length}/8)</summary>
+              {saved.map((e, i) => (
+                <div key={i}>
+                  <button disabled={busy} type="button" onClick={() => show(e)}>
+                    {label(e)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => persist(saved.filter((_, j) => i !== j))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </details>
+          )}
+        </div>
       </div>
       <div className="labbar">
         <button
@@ -279,13 +351,7 @@ export default function Playground() {
           <button
             type="button"
             disabled={busy}
-            onClick={() => {
-              write(presets[0]);
-              setAi(false);
-              last.current = null;
-              apply(start);
-              clear((i) => i + 1);
-            }}
+            onClick={() => show({ dataset, plan: start }, false)}
           >
             <RefreshCw size={15} />
             Reset

@@ -1,18 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { allowed, interpret, layout } from "../lib/plans.mjs";
-test("recognized prompts only emit known layouts", () => {
-  assert.equal(interpret(""), null);
-  for (const prompt of [
-    "Brno orders",
-    "status board",
-    "count by city",
-    "table",
-  ])
-    assert.ok(allowed(interpret(prompt)));
-  assert.equal(layout(interpret("status board"))[2][0], "DataBoard");
-  assert.equal(interpret("Brno highest first").city, "Brno");
+import { allowed, layout } from "../lib/plans.mjs";
+import { datasets } from "../lib/orders.mjs";
+test("strict plans and five sample datasets", () => {
+  const p = {
+    group: "category",
+    city: "all",
+    measure: "count",
+    view: "board",
+    sort: "name",
+  };
+  assert.equal(layout(p)[2][0], "DataBoard");
+  assert.ok(!allowed({ ...p, html: "x" }));
+  assert.throws(() => layout({ ...p, sort: "arbitrary" }));
+  assert.equal(
+    Object.values(datasets).reduce((n, d) => n + d.rows.length, 0),
+    2283,
+  );
 });
 test("all static pages link within the Pages project path", () => {
   const files = readdirSync("dist").filter((n) => n.endsWith(".html"));

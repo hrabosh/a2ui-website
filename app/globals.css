@@ -922,3 +922,70 @@ footer .shell > div {
     padding: 5px 8px;
   }
 }
+.studio-tabs,
+.library {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+}
+.studio-tabs {
+  margin-bottom: 20px;
+}
+.studio-tabs button,
+.library button,
+.library select,
+.library summary {
+  padding: 7px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font-weight: 700;
+  background: white;
+  cursor: pointer;
+  max-width: 100%;
+}
+.studio-tabs small {
+  font-weight: 400;
+  opacity: 0.8;
+  margin-left: 4px;
+}
+.studio-tabs button[aria-pressed="true"] {
+  color: white;
+  background: var(--purple);
+}
+.library select {
+  appearance: auto;
+}
+.library details[open] {
+  flex-basis: 100%;
+}
+.library details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+}
+.library button:disabled,
+.compose .solid:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (max-width: 600px) {
+  .studio-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .studio-tabs button {
+    white-space: nowrap;
+  }
+  .library details div {
+    flex-wrap: wrap;
+  }
+  .compose form {
+    flex-wrap: wrap;
+  }
+  .compose form input {
+    flex-basis: 65%;
+  }
+}

@@ -1,12 +1,16 @@
 # Dashboard recipes
 
-## Find high-value orders in Brno
+## Compare inspection costs
 
-Open the [playground](./#playground) and choose **Brno orders**. The grid sorts matching orders by amount. Click a column header to change the order, then open a record. Use **A2UI JSON** to inspect the initial layout. Client-side filter changes belong to the view state.
+Choose **Inspections** in the [playground](./#playground). Enter *Compare inspection costs by city. Show the largest bills first.* Select **Generate**. Click the Brno bar to narrow 360 inspections to 88. Select a row to inspect the details. Open **A2UI JSON** to see the layout before browser filters.
 
-## Compare shipping queues
+## Refine a layout
 
-Select **Status board**. Type _Prague orders by status board_ and press **Build view**. Try **Orders by city** to compare locations and click a bar to narrow the grid. The browser matches keywords for cities, measures, groups, sorting and layouts. It cannot answer arbitrary questions.
+Try *Group the results into a board by status* and press **Update view**. Each request sends the current dataset name, your new prompt and the previous layout options. Filters applied by hand and prior prompt text stay out of subsequent requests. Suggestions fill the input. Only submitting spends a request.
+
+## Revisit a view
+
+**History** holds the last ten generated layouts in this tab until reload. **Save layout** stores up to eight on this device. These include the dataset and layout options, without prompt text, rows or manual filter changes. Remove them under **Saved**. Opening saved views, switching datasets, inspecting JSON and using the controls remain available after the 15 daily AI requests per IP.
 
 ## Build a maintenance dashboard
 

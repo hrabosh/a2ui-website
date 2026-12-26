@@ -1,26 +1,4 @@
 import { test, expect } from "@playwright/test";
-test("build, inspect, reset", async ({ page }) => {
-  await page.route("**/api/plan", (route) =>
-    route.fulfill({ json: { available: false } }),
-  );
-  const errors = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(msg.text());
-  });
-  await page.goto("/");
-  await expect(page.getByText("1–5 of 243")).toBeVisible();
-  await page.getByRole("button", { name: "Brno orders" }).click();
-  await expect(page.getByText("1–5 of 69")).toBeVisible();
-  await page.getByRole("button", { name: "Status board" }).click();
-  await page.getByRole("button", { name: "A2UI JSON" }).click();
-  await expect(page.locator("pre.json")).toContainText("DataBoard");
-  await page.getByRole("button", { name: "Preview" }).click();
-  await page.getByRole("button", { name: "Reset" }).click();
-  await expect(page.getByText("1–5 of 243")).toBeVisible();
-  await expect(page.getByLabel("Use OpenAI")).toHaveCount(0);
-  expect(errors).toEqual([]);
-});
 test("mobile navigation and catalog", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   for (const file of ["", "quickstart.html", "components.html"]) {
@@ -42,45 +20,58 @@ test("mobile navigation and catalog", async ({ page }) => {
     await expect(page.locator("pre.json")).toContainText(name);
   }
 });
-test("AI requires opt-in, sends only a prompt and rejects invalid responses", async ({
+test("AI generation, refinement, errors and restoring a saved layout", async ({
   page,
 }) => {
-  const calls = [];
+  const requests = [];
+  const plan = {
+    group: "location",
+    city: "Brno",
+    sort: "highest",
+    measure: "amount",
+    view: "chart",
+  };
   await page.route("**/api/plan", async (route) => {
     const req = route.request();
-    if (req.method() === "GET")
-      return route.fulfill({ json: { available: true } });
-    calls.push({
-      payload: req.postDataJSON(),
-      auth: req.headers().authorization,
-    });
-    const plan = {
-      city: "Brno",
-      sort: "highest",
-      measure: "count",
-      view: "table",
-      group: "status",
-    };
-    if (calls.length === 1) return route.fulfill({ json: { plan } });
-    if (calls.length === 2)
-      return route.fulfill({ json: { plan: { ...plan, html: "<script>" } } });
+    requests.push([req.postDataJSON(), req.headers().authorization]);
+    if (requests.length === 1) return route.fulfill({ json: { plan } });
+    if (requests.length === 2)
+      return route.fulfill({ json: { plan: { ...plan, view: "board" } } });
+    if (requests.length === 3)
+      return route.fulfill({ json: { plan: { ...plan, code: "invalid" } } });
     return route.fulfill({ status: 429, json: {} });
   });
   await page.goto("/");
+  const button = (name) => page.getByRole("button", { name, exact: true });
   await expect(page.getByText("1–5 of 243")).toBeVisible();
-  await page.getByRole("button", { name: "Build view" }).click();
-  expect(calls).toHaveLength(0);
-  await page.getByLabel("Use OpenAI").check();
-  const send = page.getByRole("button", { name: "Ask OpenAI" });
-  await send.click();
-  await expect(page.getByText("1–5 of 69")).toBeVisible();
-  expect(calls).toEqual([
-    { payload: { prompt: "Show revenue by category" }, auth: undefined },
+  await button("Inspections 360").click();
+  await expect(page.getByText("1–5 of 360")).toBeVisible();
+  await button("Count by city").click();
+  expect(requests).toHaveLength(0);
+  await button("Generate").click();
+  await expect(page.getByText("1–5 of 88")).toBeVisible();
+  expect(requests[0]).toEqual([
+    { dataset: "inspections", prompt: "Count by city" },
+    undefined,
   ]);
-  await send.click();
-  await expect(page.getByText(/AI is unavailable/)).toBeVisible();
-  await send.click();
-  await expect(page.getByText(/Demo limit reached/)).toBeVisible();
-  await page.getByRole("button", { name: "Reset" }).click();
-  await expect(page.getByLabel("Use OpenAI")).not.toBeChecked();
+  await button("Save layout").click();
+  const input = page.getByLabel("Describe your dashboard");
+  await input.fill("Change to a board");
+  await button("Update view").click();
+  await expect(page.locator(".runtime .databoard")).toBeVisible();
+  expect(requests[1][0].previous).toEqual(plan);
+  await button("A2UI JSON").click();
+  await expect(page.locator("pre.json")).toContainText("DataBoard");
+  await input.fill("Change to a table");
+  await button("Update view").click();
+  await expect(page.getByText(/Generation failed/)).toBeVisible();
+  await button("Update view").click();
+  await expect(page.getByText(/limit reached/)).toBeVisible();
+  await page.reload();
+  await page.getByText("Saved (1/8)").click();
+  await page.getByRole("button", { name: /Inspections · chart/ }).click();
+  await expect(page.getByText("1–5 of 88")).toBeVisible();
+  await button("Reset").click();
+  await expect(page.getByText("1–5 of 360")).toBeVisible();
+  expect(requests.length).toBe(4);
 });

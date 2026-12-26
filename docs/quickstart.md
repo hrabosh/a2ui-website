@@ -1,6 +1,6 @@
 # Your first A2UI dashboard
 
-Try the [public playground](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/#playground) or [watch a 19-second walkthrough](https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/#video). The playground uses fictional orders and works without a model. The walkthrough replays a scripted response in the full Symfony application.
+Try the [public playground](./#playground) or [watch a live generation](./#video). The playground uses fictional data. Each submission sends your prompt and layout options to an external AI service. Do not enter private data.
 
 ## Run the store example
 
