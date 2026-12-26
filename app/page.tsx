@@ -110,18 +110,21 @@ export default function Page({ route }: { route: string }) {
           <section className="showcase" id="video">
             <div className="shell split">
               <div>
-                <div className="kicker">Earlier browser walkthrough</div>
-                <h2>From a question to a dashboard.</h2>
+                <div className="kicker">Live Symfony Studio</div>
+                <h2>From 360 inspections to 97 in Brno.</h2>
                 <p>
-                  Watch the original browser demo turn a request into an
-                  interactive view of fictional inspections. See how the chart
-                  and table work together.
+                  Watch Studio generate a dashboard from one prompt. Select Brno
+                  in the chart to filter the table, then inspect the A2UI JSON
+                  behind the view.
                 </p>
                 <p className="note">
-                  Recorded with a live model response. Waiting time is
-                  condensed.
+                  24 seconds · Real-time recording with sample data · No audio
                 </p>
-                <a className="plain" href="./walkthrough.mp4" download>
+                <a
+                  className="plain"
+                  href="./walkthrough.mp4?v=studio1"
+                  download
+                >
                   Download the video (MP4)
                 </a>
               </div>
@@ -129,9 +132,9 @@ export default function Page({ route }: { route: string }) {
                 controls
                 playsInline
                 preload="none"
-                poster="./walkthrough.jpg"
-                aria-label="Silent walkthrough of a generated inspection dashboard"
-                src="./walkthrough.mp4"
+                poster="./walkthrough.jpg?v=studio1"
+                aria-label="Symfony Studio generates an inspection dashboard, filters by Brno and shows A2UI JSON"
+                src="./walkthrough.mp4?v=studio1"
               />
             </div>
           </section>

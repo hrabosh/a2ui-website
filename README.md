@@ -2,7 +2,7 @@
 
 [Website](https://a2ui.hrabovskyjan.cz/) · [Documentation](https://a2ui.hrabovskyjan.cz/quickstart.html) · [Component catalog](https://a2ui.hrabovskyjan.cz/components.html) · [Symfony Studio](https://a2ui-demo.hrabovskyjan.cz/)
 
-Static English documentation and examples for [A2UI Bundle](https://github.com/hrabosh/a2ui-bundle) and [A2UI UX](https://github.com/hrabosh/a2ui-ux). All generated layouts use a live server request. Opening the sample views and client-side filtering use no quota. The recording uses a real response with the wait shortened. The server validates a closed layout schema. Never put API credentials in this repository or Pages builds.
+Static English documentation and examples for [A2UI Bundle](https://github.com/hrabosh/a2ui-bundle) and [A2UI UX](https://github.com/hrabosh/a2ui-ux). All generated layouts use a live server request. Opening the sample views and client-side filtering use no quota. The [24-second walkthrough](https://a2ui.hrabovskyjan.cz/#video) shows an actual Studio request at real speed, filtering 360 sample inspections to 97 in Brno and inspecting the A2UI JSON. The server validates a closed layout schema. Never put API credentials in this repository or Pages builds.
 
 ## Local development
 
