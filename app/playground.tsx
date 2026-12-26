@@ -6,10 +6,12 @@ import {
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react";
-import { interpret, layout } from "../lib/plans.mjs";
+import { allowed, interpret, layout } from "../lib/plans.mjs";
 import { source } from "../lib/orders.mjs";
 import Copy from "./copy";
 
+const endpoint =
+  "https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/api/plan";
 const presets = [
   "Show revenue by category",
   "Count orders by city",
@@ -128,7 +130,59 @@ export default function Playground() {
     setPlan(value);
     report("");
   };
-  function run() {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(endpoint, {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (r) => {
+        if (r.ok && (await r.json()).available === true) setAvailable(true);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+  const [ai, setAi] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function run() {
+    if (busy || !prompt.trim()) return;
+    if (ai) {
+      setBusy(true);
+      report("Asking OpenAI to choose a layout…");
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          redirect: "error",
+          headers: { "Content-Type": "application/json", "X-A2UI": "1" },
+          body: JSON.stringify({ prompt }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (response.ok) {
+          const { plan } = await response.json();
+          if (allowed(plan)) {
+            apply(plan);
+            report("OpenAI selected this layout.");
+            return;
+          }
+        }
+        report(
+          response.status === 429
+            ? "Demo limit reached. Try local mode."
+            : "AI is unavailable. Try local mode.",
+        );
+      } catch {
+        report("Could not reach the demo. Try local mode.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const value = interpret(prompt);
     if (value) apply(value as Plan);
     else
@@ -149,21 +203,24 @@ export default function Playground() {
           <input
             aria-label="Describe your order dashboard"
             required
+            disabled={busy}
             maxLength={240}
             value={prompt}
             onChange={(event) => write(event.target.value)}
           />
-          <button className="solid" disabled={!prompt.trim()}>
-            Build view
+          <button className="solid" disabled={busy || !prompt.trim()}>
+            {busy ? "Building…" : ai ? "Ask OpenAI" : "Build view"}
           </button>
         </form>
         <div className="presets">
           {presets.map((p, i) => (
             <button
               type="button"
+              disabled={busy}
               key={p}
               onClick={() => {
                 write(p);
+                setAi(false);
                 apply(interpret(p) as Plan);
               }}
             >
@@ -179,9 +236,23 @@ export default function Playground() {
           ))}
         </div>
         <div className="mode">
-          Local mode · Keywords select a layout for 243 fictional orders. No
-          model calls. Try “Prague orders by status” or “lowest first table in
-          Brno”.
+          {available && (
+            <label>
+              <input
+                type="checkbox"
+                checked={ai}
+                disabled={busy}
+                onChange={(event) => {
+                  setAi(event.target.checked);
+                  report("");
+                }}
+              />{" "}
+              Use OpenAI
+            </label>
+          )}
+          {ai
+            ? "Ask OpenAI sends your prompt to our server and OpenAI. Use fictional data only. Limits per UTC day are 3 per IP and 20 overall. Presets return to local mode."
+            : "Local mode · Keywords select a layout for 243 fictional orders. No model calls."}
         </div>
         <div role="status">{notice}</div>
       </div>
@@ -207,8 +278,10 @@ export default function Playground() {
         ) : (
           <button
             type="button"
+            disabled={busy}
             onClick={() => {
               write(presets[0]);
+              setAi(false);
               last.current = null;
               apply(start);
               clear((i) => i + 1);

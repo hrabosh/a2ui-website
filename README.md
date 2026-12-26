@@ -2,7 +2,7 @@
 
 [Website](https://hrabosh.github.io/a2ui-website/) · [Documentation](https://hrabosh.github.io/a2ui-website/quickstart.html) · [Component catalog](https://hrabosh.github.io/a2ui-website/components.html) · [Playground](https://hrabosh.github.io/a2ui-website/#playground)
 
-Static English documentation and examples for [A2UI Bundle](https://github.com/hrabosh/a2ui-bundle) and [A2UI UX](https://github.com/hrabosh/a2ui-ux). The browser selects layouts with keyword rules over synthetic data. The video replays a scripted response. No API credentials, external model requests or PHP server are required.
+Static English documentation and examples for [A2UI Bundle](https://github.com/hrabosh/a2ui-bundle) and [A2UI UX](https://github.com/hrabosh/a2ui-ux). The playground defaults to local keyword rules over synthetic data. Only an explicit Ask OpenAI submission sends the prompt to the hosted Worker. The server validates a closed layout schema. The video replays a scripted response. Never put API credentials in this repository or Pages builds.
 
 ## Local development
 

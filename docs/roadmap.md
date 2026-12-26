@@ -8,7 +8,7 @@
 
 ## Proposed next steps
 
-We want feedback on installation in existing projects, custom schemas and keyboard navigation. A hosted model demo is under consideration. The current playground uses local keyword matching.
+We want feedback on installation in existing projects, custom schemas and keyboard navigation. The playground starts in local mode. Select Use OpenAI to request a layout from the hosted service when available.
 
 ## Contribute
 
