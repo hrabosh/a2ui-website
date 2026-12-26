@@ -11,6 +11,8 @@
     const choice = () => document.cookie.split('; ').find(item => item.startsWith(preference + '='))?.split('=')[1];
     const disabled = 'ga-disable-' + id;
     let started = false;
+    let pageFields;
+    const optedIn = () => started && choice() === 'yes';
     function tag() {
         window.dataLayer.push(arguments);
     }
@@ -19,12 +21,11 @@
         started = true;
         window[disabled] = false;
         window.dataLayer = window.dataLayer || [];
+        window.gtag = tag;
         tag('consent', 'default', {
-            analytics_storage: 'denied', ad_storage: 'denied',
+            analytics_storage: 'granted', ad_storage: 'denied',
             ad_user_data: 'denied', ad_personalization: 'denied',
         });
-        tag('consent', 'update', {analytics_storage: 'granted'});
-        tag('js', new Date());
         const url = new URL(location.origin);
         if (/^\/(?:en|[a-z-]+\.html)$/.test(location.pathname)) url.pathname = location.pathname;
         const params = new URLSearchParams(location.search);
@@ -32,13 +33,19 @@
             const value = params.get(key);
             if (/^[a-z0-9_-]{1,48}$/i.test(value ?? '')) url.searchParams.set(key, value);
         }
-        tag('config', id, {
+        pageFields = {
             page_location: url.href,
             page_referrer: /^https?:/.test(document.referrer) ? new URL(document.referrer).origin : '',
             page_title: document.body.dataset.route || 'Studio',
+        };
+        const configuration = {
+            ...pageFields,
             allow_google_signals: false, allow_ad_personalization_signals: false,
             cookie_prefix: 'a2ui', cookie_domain: 'hrabovskyjan.cz', cookie_expires: 15552000,
-        });
+        };
+        tag('set', configuration);
+        tag('js', new Date());
+        tag('config', id, configuration);
         const script = document.createElement('script');
         script.async = true;
         script.referrerPolicy = 'no-referrer';
@@ -74,6 +81,8 @@
         display(false);
         if (value === 'yes') return start();
         window[disabled] = true;
+        document.cookie = opening + '=' + options + '; Max-Age=0';
+        document.cookie = roleChange + '=; Path=/; Secure; SameSite=Lax; Max-Age=0';
         for (const pair of document.cookie.split('; ')) {
             const name = pair.split('=')[0];
             if (/^a2ui_ga(?:_|$)/.test(name)) document.cookie = name + '=' + options + '; Max-Age=0';
@@ -95,19 +104,39 @@
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) sync();
     });
-    function track(name) {
-        if (started && choice() === 'yes') tag('event', name);
+    function track(name, parameters = {}) {
+        if (optedIn()) tag('event', name, {...pageFields, send_to: id, ...parameters});
     }
     for (const name of ['copy_install_command', 'generate_ui', 'generate_ui_success', 'generate_ui_error', 'save_view']) {
         document.addEventListener('a2ui:' + name, () => track(name));
     }
+    const opening = 'a2ui_open_studio';
+    const roleChange = 'a2ui_role_change';
+    const roleForm = document.querySelector('form[action="/persona"]');
     document.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
-        if (link?.hostname === hosts[1] && location.hostname === hosts[0]) track('open_studio');
+        if (link?.hostname === hosts[1] && location.hostname === hosts[0] && optedIn()) {
+            document.cookie = opening + '=yes' + options + '; Max-Age=30';
+        }
         if (link?.hostname === 'github.com') track('github_click');
     });
-    document.querySelector('form[action="/persona"]')?.addEventListener('submit', event => {
+    roleForm?.addEventListener('submit', event => {
         const select = event.target.elements.persona;
-        if (!select.selectedOptions[0].defaultSelected) track('switch_role');
+        if (!event.defaultPrevented && !select.selectedOptions[0].defaultSelected && optedIn()) {
+            document.cookie = roleChange + '=' + encodeURIComponent(select.value) + '; Path=/; Secure; SameSite=Lax; Max-Age=30';
+        }
     });
+    if (location.hostname === hosts[1] && optedIn()) {
+        // Send navigation events after arrival so the previous page can unload normally.
+        if (document.cookie.split('; ').includes(opening + '=yes') &&
+            document.referrer && new URL(document.referrer).hostname === hosts[0]) {
+            document.cookie = opening + '=' + options + '; Max-Age=0';
+            track('open_studio', {page_location: 'https://' + hosts[0] + '/', page_referrer: '', page_title: 'A2UI'});
+        }
+        const role = roleForm?.elements.persona.value;
+        if (role && document.cookie.split('; ').includes(roleChange + '=' + encodeURIComponent(role))) {
+            document.cookie = roleChange + '=; Path=/; Secure; SameSite=Lax; Max-Age=0';
+            track('switch_role');
+        }
+    }
 })();
