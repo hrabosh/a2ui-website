@@ -75,3 +75,49 @@ test("AI generation, refinement, errors and restoring a saved layout", async ({
   await expect(page.getByText("1–5 of 360")).toBeVisible();
   expect(requests.length).toBe(4);
 });
+test("phone chat, reopening a turn and exploring without new requests", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  let calls = 0;
+  await page.route("**/api/plan", (route) => {
+    calls++;
+    return route.fulfill({
+      json: {
+        plan: {
+          view: calls === 1 ? "chart" : "board",
+          group: "category",
+          city: "all",
+          measure: "amount",
+          sort: "highest",
+        },
+      },
+    });
+  });
+  await page.goto("/#playground");
+  const lab = page.locator(".lab");
+  await expect(lab).not.toContainText(
+    /requests per IP|external AI service|fictional data only/i,
+  );
+  const button = (name) => lab.getByRole("button", { name, exact: true });
+  const request = page.getByLabel("Describe your dashboard");
+  await request.fill("Compare sales");
+  await request.press("Enter");
+  await expect(lab.locator(".databars")).toBeVisible();
+  await button("Chat").click();
+  await request.fill("Now a board");
+  await button("Update view").click();
+  await expect(lab.locator(".databoard")).toBeVisible();
+  await button("Chat").click();
+  await lab.getByRole("button", { name: /View 1/ }).click();
+  await lab.getByLabel("Group by", { exact: true }).selectOption("location");
+  await lab.getByLabel("Measure", { exact: true }).selectOption("count");
+  await expect(lab.locator(".databars h2")).toContainText("Count by city");
+  await lab.getByRole("button", { name: /^table$/i }).click();
+  await expect(lab.locator(".datagrid")).toBeVisible();
+  await expect(lab.locator(".databars")).toHaveCount(0);
+  await button("Chat").click();
+  await button("New chat").click();
+  await expect(lab.getByRole("log")).not.toContainText("Compare sales");
+  expect(calls).toBe(2);
+});

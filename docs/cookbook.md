@@ -1,5 +1,11 @@
 # Dashboard recipes
 
+## Explore the studio
+
+Choose a dataset. Switch between **Chat** and **Dashboard** on small screens. Press Enter to send a request or Shift+Enter for another line. Select a reply to reopen that dashboard. The conversation keeps the last ten successful turns in memory. **New chat** clears the conversation and restores the default layout.
+
+Use **Chart**, **Board** or **Table** to change the preview without another request. Try grouping by city or status and switching between count and value. Changing the layout may reset table filters.
+
 ## Compare inspection costs
 
 Choose **Inspections** in the [playground](./#playground). Enter *Compare inspection costs by city. Show the largest bills first.* Select **Generate**. Click the Brno bar to narrow 360 inspections to 88. Select a row to inspect the details. Open **A2UI JSON** to see the layout before browser filters.

@@ -4,7 +4,8 @@ import {
   Braces,
   LayoutDashboard,
   RefreshCw,
-  SlidersHorizontal,
+  MessagesSquare,
+  ArrowUpRight,
 } from "lucide-react";
 import { allowed, layout } from "../lib/plans.mjs";
 import { datasets } from "../lib/orders.mjs";
@@ -12,12 +13,13 @@ import Copy from "./copy";
 
 const endpoint =
   "https://a2ui-symfony-playground.divinelapwing7.chatgpt.site/api/plan";
-const presets = [
-  "Count by city",
-  "Board by status",
-  "Value by category",
-  "Brno only, highest value first in a table",
-];
+const examples = {
+  orders: "Compare sales by category, highest value first",
+  visits: "Count clinic visits by status",
+  inspections: "Compare inspection costs by city, highest bills first",
+  receipts: "Show a board of receipts by status",
+  assets: "List assets in Brno by highest value",
+};
 type Dataset = keyof typeof datasets;
 type Plan = {
   city: string;
@@ -52,6 +54,13 @@ export default function Playground() {
   const [prompt, write] = useState(""),
     [plan, setPlan] = useState(start),
     [inspect, toggle] = useState(false);
+  const [turns, setTurns] = useState<(Entry & { question: string })[]>([]);
+  const [mobilePreview, setMobilePreview] = useState(false);
+  const thread = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = thread.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turns, busy]);
   const [notice, report] = useState("");
   const [spec, setSpec] = useState("");
   const [reset, clear] = useState(0);
@@ -174,14 +183,21 @@ export default function Playground() {
       report("Storage is unavailable on this device.");
     }
   }
-  function show(entry: Entry, isGenerated = true) {
-    last.current = null;
+  function show(entry: Entry, isGenerated = true, keepChat = false) {
+    if (!keepChat) setTurns([]);
+    setMobilePreview(isGenerated);
+    if (!keepChat) last.current = null;
     toggle(false);
     choose(entry.dataset);
     setPlan(entry.plan);
     clear((n) => n + 1);
     mark(isGenerated);
     write("");
+    report("");
+  }
+  function adjust(change: Partial<Plan>) {
+    setPlan({ ...plan, ...change });
+    mark(true);
     report("");
   }
   async function run() {
@@ -204,7 +220,7 @@ export default function Playground() {
       });
       if (response.status === 429) {
         report(
-          "Generation limit reached. You can still explore and reopen views. Daily limits reset at midnight UTC.",
+          "Generation limit reached. You can still change the layout or open a saved view.",
         );
         return;
       }
@@ -212,7 +228,10 @@ export default function Playground() {
       const result = await response.json();
       if (!allowed(result.plan)) throw Error();
       const entry = { dataset, plan: result.plan };
-      show(entry);
+      show(entry, true, true);
+      setTurns((items) =>
+        [...items, { ...entry, question: prompt.trim() }].slice(-10),
+      );
       remember((items) => [entry, ...items].slice(0, 10));
       report("View generated. Ask for a change or explore the results.");
     } catch {
@@ -224,7 +243,7 @@ export default function Playground() {
   const current = { dataset, plan };
   return (
     <article className="lab">
-      <div className="compose">
+      <div className="lab-head">
         <div className="studio-tabs">
           {(Object.keys(datasets) as Dataset[]).map((key) => (
             <button
@@ -238,47 +257,6 @@ export default function Playground() {
             </button>
           ))}
         </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            run();
-          }}
-        >
-          <SlidersHorizontal size={19} />
-          <input
-            aria-label="Describe your dashboard"
-            placeholder={
-              generated
-                ? "Refine this view, e.g. only show Brno"
-                : "What would you like to see?"
-            }
-            disabled={busy}
-            value={prompt}
-            onChange={(e) => write(e.target.value)}
-            required
-            maxLength={240}
-          />
-          <button className="solid" disabled={busy || !prompt.trim()}>
-            {busy ? "Working…" : generated ? "Update view" : "Generate"}
-          </button>
-        </form>
-        <div className="presets">
-          {presets.map((p) => (
-            <button
-              type="button"
-              disabled={busy}
-              key={p}
-              onClick={() => write(p)}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-        <div className="mode">
-          15 AI requests per IP per UTC day. Prompts go to an external AI
-          service. Use fictional data only.
-        </div>
-        <div role="status">{notice}</div>
         <div className="library">
           <button
             type="button"
@@ -328,42 +306,199 @@ export default function Playground() {
           )}
         </div>
       </div>
-      <div className="labbar">
+      <div className="phone-switch">
         <button
-          type="button"
-          aria-pressed={!inspect}
-          onClick={() => toggle(false)}
+          aria-pressed={!mobilePreview}
+          onClick={() => setMobilePreview(false)}
         >
-          <LayoutDashboard size={16} />
-          Preview
+          Chat
         </button>
         <button
-          type="button"
-          aria-pressed={inspect}
-          onClick={() => toggle(true)}
+          aria-pressed={mobilePreview}
+          onClick={() => setMobilePreview(true)}
         >
-          <Braces size={16} />
-          A2UI JSON
+          Dashboard
         </button>
-        {inspect ? (
-          <Copy value={spec} />
-        ) : (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => show({ dataset, plan: start }, false)}
-          >
-            <RefreshCw size={15} />
-            Reset
-          </button>
-        )}
       </div>
-      <div className="runtime" hidden={inspect} ref={host} />
-      {inspect && (
-        <pre className="json">
-          <code>{spec}</code>
-        </pre>
-      )}
+      <div className="workbench" data-preview={mobilePreview}>
+        <div className="compose">
+          <div className="chat-title">
+            <MessagesSquare size={18} /> Conversation
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => show({ dataset, plan: start }, false)}
+            >
+              New chat
+            </button>
+          </div>
+          <div
+            className="thread"
+            ref={thread}
+            role="log"
+            aria-label="Conversation"
+          >
+            <strong>{datasets[dataset].name}</strong>
+            <p>
+              What would you like to explore in these{" "}
+              {datasets[dataset].rows.length} records?
+            </p>
+            {turns.map(({ question, dataset, plan }, i) => (
+              <div key={i}>
+                <div className="question">{question}</div>
+                <button
+                  className="reply"
+                  disabled={busy}
+                  onClick={() => show({ dataset, plan }, true, true)}
+                >
+                  <LayoutDashboard size={16} />{" "}
+                  <span>
+                    View {i + 1} · {plan.view}{" "}
+                    <small>
+                      {plan.city === "all" ? "All cities" : plan.city} ·{" "}
+                      {plan.sort} first
+                    </small>
+                  </span>
+                </button>
+              </div>
+            ))}
+            {busy && <div className="question">{prompt}</div>}
+          </div>
+          <div className="presets">
+            {[
+              generated
+                ? "Only show Brno, highest value first"
+                : examples[dataset],
+              "Count by city",
+              "Board by status",
+            ].map((p) => (
+              <button
+                type="button"
+                disabled={busy}
+                key={p}
+                onClick={() => write(p)}
+              >
+                {p}
+                <ArrowUpRight size={14} />
+              </button>
+            ))}
+          </div>
+          <div role="status">{notice}</div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run();
+            }}
+          >
+            <textarea
+              aria-label="Describe your dashboard"
+              rows={3}
+              placeholder={
+                generated ? "Ask for a change…" : "Describe your dashboard…"
+              }
+              disabled={busy}
+              value={prompt}
+              onChange={(e) => write(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              required
+              maxLength={240}
+            />
+            <button className="solid" disabled={busy || !prompt.trim()}>
+              {busy ? "Working…" : generated ? "Update view" : "Generate"}
+            </button>
+          </form>
+        </div>
+        <div className="screen">
+          <div className="labbar">
+            <button
+              type="button"
+              aria-pressed={!inspect}
+              onClick={() => toggle(false)}
+            >
+              <LayoutDashboard size={16} />
+              Preview
+            </button>
+            <button
+              type="button"
+              aria-pressed={inspect}
+              onClick={() => toggle(true)}
+            >
+              <Braces size={16} />
+              A2UI JSON
+            </button>
+            {inspect ? (
+              <Copy value={spec} />
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  show({ dataset, plan: start }, false);
+                  setMobilePreview(true);
+                }}
+              >
+                <RefreshCw size={15} />
+                Reset
+              </button>
+            )}
+          </div>
+          {!inspect && (
+            <div className="tune" role="group" aria-label="Layout options">
+              {["chart", "board", "table"].map((view) => (
+                <button
+                  type="button"
+                  disabled={busy}
+                  key={view}
+                  aria-pressed={plan.view === view}
+                  onClick={() => {
+                    if (view !== plan.view) adjust({ view });
+                  }}
+                >
+                  {view}
+                </button>
+              ))}
+              {plan.view !== "table" && (
+                <select
+                  aria-label="Group by"
+                  disabled={busy}
+                  value={plan.group}
+                  onChange={(e) => adjust({ group: e.target.value })}
+                >
+                  <option value="category">By category</option>
+                  <option value="location">By city</option>
+                  <option value="status">By status</option>
+                </select>
+              )}
+              {plan.view === "chart" && (
+                <select
+                  aria-label="Measure"
+                  disabled={busy}
+                  value={plan.measure}
+                  onChange={(e) => adjust({ measure: e.target.value })}
+                >
+                  <option value="amount">Value</option>
+                  <option value="count">Count</option>
+                </select>
+              )}
+            </div>
+          )}
+          <div className="runtime" hidden={inspect} ref={host} />
+          {inspect && (
+            <pre className="json">
+              <code>{spec}</code>
+            </pre>
+          )}
+        </div>
+      </div>
     </article>
   );
 }

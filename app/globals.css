@@ -98,7 +98,6 @@ footer .shell,
 footer .shell > div,
 .compose form,
 .presets,
-.mode,
 .schema-actions {
   display: flex;
   align-items: center;
@@ -433,20 +432,12 @@ h1 em {
 .compose form svg {
   color: var(--purple);
 }
-.compose form input {
-  border: 0;
-  min-width: 0;
-  flex: 1;
-  background: transparent;
-  padding: 7px;
-}
 .compose .solid {
   min-height: 40px;
   padding: 9px 16px;
   font-size: 0.94rem;
 }
-.presets,
-.mode {
+.presets {
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 16px;
@@ -465,14 +456,6 @@ h1 em {
   background: #f2efff;
   color: #5736d7;
   border-color: #e3ddfe;
-}
-.mode {
-  color: #575a70;
-  margin-top: 12px;
-}
-.mode label {
-  font-weight: 700;
-  color: var(--ink);
 }
 .compose [role="status"] {
   color: #6840d3;
@@ -759,9 +742,6 @@ footer .shell > div {
   .labbar svg {
     display: none;
   }
-  .mode {
-    font-size: 0.88rem;
-  }
   .terminal {
     padding: 12px;
     gap: 10px;
@@ -973,10 +953,12 @@ footer .shell > div {
 }
 @media (max-width: 600px) {
   .studio-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    gap: 5px;
   }
   .studio-tabs button {
+    padding: 6px 8px;
+    font-size: 0.84rem;
     white-space: nowrap;
   }
   .library details div {
@@ -985,7 +967,213 @@ footer .shell > div {
   .compose form {
     flex-wrap: wrap;
   }
-  .compose form input {
-    flex-basis: 65%;
+}
+.lab-head,
+.chat-title,
+.tune,
+.reply,
+.phone-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lab-head,
+.tune {
+  flex-wrap: wrap;
+  background: white;
+  padding: 14px 18px;
+}
+.lab-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+}
+.lab-head .studio-tabs {
+  margin: 0;
+}
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(270px, 28%) minmax(0, 1fr);
+}
+.compose {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-right: 1px solid var(--edge);
+  min-width: 0;
+}
+.chat-title {
+  font-weight: bold;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.chat-title svg,
+.chat-title button,
+.reply svg {
+  color: var(--purple);
+}
+.chat-title button {
+  margin-left: auto;
+  font-size: 0.86rem;
+}
+.thread {
+  flex: 1;
+  overflow: auto;
+  min-height: 145px;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.thread p {
+  font-size: 0.94rem;
+  color: var(--sub);
+  margin-top: 5px;
+}
+.question {
+  margin: 14px 0 10px 20px;
+  white-space: pre-wrap;
+  background: var(--purple);
+  color: white;
+  border-radius: 14px 14px 3px 14px;
+  padding: 10px 14px;
+}
+.reply {
+  border-radius: 12px;
+  background: var(--smoke);
+  padding: 10px;
+  text-align: left;
+  font-weight: bold;
+}
+.reply small {
+  display: block;
+  color: var(--sub);
+  font-weight: 400;
+}
+.reply:hover {
+  background: #eee9ff;
+}
+.compose .presets {
+  margin: 0;
+}
+.presets button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.presets svg {
+  flex: none;
+}
+.compose form {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 10px;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.compose textarea {
+  border: 0;
+  resize: none;
+  font: inherit;
+  width: 100%;
+  color: inherit;
+}
+.compose .solid {
+  align-self: flex-end;
+}
+.compose [role="status"] {
+  font-size: 0.85rem;
+}
+.compose [role="status"]:empty {
+  display: none;
+}
+.labbar {
+  border-top: none;
+}
+.tune {
+  font-size: 0.88rem;
+  gap: 6px;
+  border-bottom: 1px solid var(--edge);
+}
+.tune button,
+.tune select,
+.phone-switch button {
+  border: 1px solid var(--edge);
+  background: white;
+  padding: 6px 9px;
+  border-radius: 8px;
+  appearance: auto;
+  text-transform: capitalize;
+}
+.tune button[aria-pressed="true"],
+.phone-switch button[aria-pressed="true"] {
+  background: var(--purple);
+  color: white;
+  border-color: var(--purple);
+}
+.screen {
+  min-width: 0;
+}
+.screen .runtime,
+.screen .json {
+  padding: 14px;
+}
+.phone-switch {
+  display: none;
+}
+@media (min-width: 961px) {
+  .workbench {
+    height: clamp(650px, 82vh, 900px);
+  }
+  .compose,
+  .screen {
+    min-height: 0;
+    overflow: auto;
+  }
+  .screen {
+    display: flex;
+    flex-direction: column;
+  }
+  .screen .runtime,
+  .screen .json {
+    min-height: 0;
+    overflow: auto;
+  }
+}
+@media (max-width: 960px) {
+  .workbench {
+    display: block;
+  }
+  .phone-switch {
+    display: flex;
+    padding: 10px 16px;
+    background: white;
+    border-bottom: 1px solid var(--edge);
+  }
+  .phone-switch button {
+    flex: 1;
+  }
+  .workbench[data-preview="true"] .compose,
+  .workbench[data-preview="false"] .screen {
+    display: none;
+  }
+  .thread {
+    flex: auto;
+    min-height: 0;
+    max-height: 270px;
+  }
+  .lab-head {
+    padding: 12px;
+  }
+  .lab-head .studio-tabs {
+    max-width: 100%;
+  }
+  .library {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .screen .labbar {
+    padding: 10px;
   }
 }
